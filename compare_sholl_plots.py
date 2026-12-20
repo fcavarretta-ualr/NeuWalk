@@ -261,11 +261,11 @@ def plot_mirrored_panel(ax, apical_experimental, apical_synthetic, basal_experim
     handles = []
 
     if apical_experimental or basal_experimental:
-        label = "experimental (+oblique)" if experimental_apical_has_oblique else "experimental"
+        label = "Natural (+oblique)" if experimental_apical_has_oblique else "Natural"
         handles.append(Line2D([0], [0], color="gray", marker=marker_type, markersize=marker_size, linewidth=linewidth, label=label))
 
     if apical_synthetic or basal_synthetic:
-        label = "synthetic (+oblique)" if synthetic_apical_has_oblique else "synthetic"
+        label = "Synthetic (+oblique)" if synthetic_apical_has_oblique else "Synthetic"
         handles.append(Line2D([0], [0], color="black", marker=marker_type, markersize=marker_size, linewidth=linewidth, label=label))
 
     legend = ax.legend(handles=handles, loc="upper right", fontsize=font_size)
