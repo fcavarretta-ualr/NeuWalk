@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use NeuWalk, please cite both the software and the paper below."
 title: NeuWalk
 abstract: >-
-  NeuWalk is a Python package for data-driven synthesis of three-dimensional
+  NeuWalk is a Python library for data-driven synthesis of three-dimensional
   neuron morphologies via branching-and-annihilating, biased-and-correlated
   random walks. Bifurcation and annihilation rates are estimated in closed form
   from a Sholl profile and, optionally, a bifurcation count, and drive
@@ -36,16 +36,18 @@ keywords:
   - Python
 preferred-citation:
   type: article
-  title: "NeuWalk: A Python Package for Data-Driven Synthesis of Three-Dimensional Neuron Morphologies Using Random Walks"
+  title: "NeuWalk: A Python Library for Data-Driven Synthesis of Neuron Morphologies Using Random Walks"
   authors:
     - given-names: Francesco
       family-names: Cavarretta
       email: fcavarretta@ualr.edu
       affiliation: "School of Computer and Information Sciences and Emerging Analytics Center, University of Arkansas at Little Rock, Little Rock, AR, United States"
       orcid: "https://orcid.org/0000-0002-3859-2692"
-  journal: Neurocomputing
+  journal: bioRxiv
   year: 2026
-  # volume:
-  # start:
-  # end:
-  # doi:
+  doi: "10.64898/2026.09.25.754566"
+  url: "https://www.biorxiv.org/content/10.64898/2026.09.25.754566v1"
+  # On acceptance, swap the three fields above for the journal version:
+  #   journal: Neurocomputing
+  #   doi: "<journal DOI>"
+  #   volume / start / end
