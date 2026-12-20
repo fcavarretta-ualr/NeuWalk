@@ -1,13 +1,15 @@
-#python3 extract_apc.py morphologies/aPC/SL neuwalk/presets/anterior_piriform_cortex/semilunar.parameters.json 
-#python3 extract_apc.py morphologies/aPC/PYR neuwalk/presets/anterior_piriform_cortex/pyramidal.parameters.json 
-#python3 extract_ob.py morphologies/OB/MITRAL neuwalk/presets/olfactory_bulb/mitral.parameters.json 
-#python3 extract_ob.py morphologies/OB/TUFTED neuwalk/presets/olfactory_bulb/middle_tufted.parameters.json 
-#python3 extract_neo.py morphologies/Neocortex/PYR 
+# Labels that no cell type below keeps as a group.  extract_morphometric_profiles.py
+# only deletes labels it is told about, so a label a cell type has but does not
+# model (e.g. the apical tuft of mitral cells) must be added to the discard list.
+DISCARD="unknown soma axon apical_oblique apical_secondary_dendrite apical_secondary_oblique"
 
-python3 calibrate_parameters.py neuwalk/presets/anterior_piriform_cortex/semilunar.parameters.json --sholl-threshold 1 --bifurcation-threshold 1 &
-python3 calibrate_parameters.py neuwalk/presets/anterior_piriform_cortex/pyramidal.parameters.json --sholl-threshold 1 --bifurcation-threshold 1 &
+# anterior piriform cortex: semilunar (apical only), pyramidal (basal + apical, no obliques)
+python3 extract_morphometric_profiles.py morphologies/aPC/SL -g apical_dendrite -d $DISCARD basal_dendrite --no-density -o neuwalk/presets/anterior_piriform_cortex/semilunar.parameters.json
+python3 extract_morphometric_profiles.py morphologies/aPC/PYR -g basal_dendrite -g apical_dendrite -d $DISCARD --no-density -o neuwalk/presets/anterior_piriform_cortex/pyramidal.parameters.json
 
-python3 calibrate_parameters.py neuwalk/presets/olfactory_bulb/mitral.parameters.json --sholl-threshold 1 --bifurcation-threshold 1 &
-python3 calibrate_parameters.py neuwalk/presets/olfactory_bulb/middle_tufted.parameters.json --sholl-threshold 1 --bifurcation-threshold 1 &
+# olfactory bulb: mitral and middle tufted (basal/lateral dendrites only)
+python3 extract_morphometric_profiles.py morphologies/OB/MITRAL -g basal_dendrite -d $DISCARD apical_dendrite --no-density -o neuwalk/presets/olfactory_bulb/mitral.parameters.json
+python3 extract_morphometric_profiles.py morphologies/OB/TUFTED -g basal_dendrite -d $DISCARD apical_dendrite --no-density -o neuwalk/presets/olfactory_bulb/middle_tufted.parameters.json
 
-python3 calibrate_parameters.py neuwalk/presets/neocortex/pyramidal.parameters.json --sholl-threshold 1 --bifurcation-threshold 1 &
+# neocortex: pyramidal (script defaults: basal, apical trunk, obliques, oblique density)
+python3 extract_morphometric_profiles.py morphologies/Neocortex/PYR -o neuwalk/presets/neocortex/pyramidal.parameters.json
