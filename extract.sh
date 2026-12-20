@@ -8,8 +8,10 @@ python3 extract_morphometric_profiles.py morphologies/aPC/SL -g apical_dendrite 
 python3 extract_morphometric_profiles.py morphologies/aPC/PYR -g basal_dendrite -g apical_dendrite -d $DISCARD --no-density -o neuwalk/presets/anterior_piriform_cortex/pyramidal.parameters.json
 
 # olfactory bulb: mitral and middle tufted (basal/lateral dendrites only)
-python3 extract_morphometric_profiles.py morphologies/OB/MITRAL -g basal_dendrite -d $DISCARD apical_dendrite --no-density -o neuwalk/presets/olfactory_bulb/mitral.parameters.json
-python3 extract_morphometric_profiles.py morphologies/OB/TUFTED -g basal_dendrite -d $DISCARD apical_dendrite --no-density -o neuwalk/presets/olfactory_bulb/middle_tufted.parameters.json
+# --soma-processing: their dendrites do not all start at the same point, so the
+# Sholl profile is measured from a single soma point, as extract_ob.py did.
+python3 extract_morphometric_profiles.py morphologies/OB/MITRAL -g basal_dendrite -d $DISCARD apical_dendrite --no-density --soma-processing -o neuwalk/presets/olfactory_bulb/mitral.parameters.json
+python3 extract_morphometric_profiles.py morphologies/OB/TUFTED -g basal_dendrite -d $DISCARD apical_dendrite --no-density --soma-processing -o neuwalk/presets/olfactory_bulb/middle_tufted.parameters.json
 
 # neocortex: pyramidal (script defaults: basal, apical trunk, obliques, oblique density)
 python3 extract_morphometric_profiles.py morphologies/Neocortex/PYR -o neuwalk/presets/neocortex/pyramidal.parameters.json
