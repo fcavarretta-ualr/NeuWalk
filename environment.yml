@@ -1,0 +1,12 @@
+name: neuwalk
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - numpy
+  - pyomo
+  - matplotlib
+  - ipopt
+  - pip
+  - pip:
+      - -e .

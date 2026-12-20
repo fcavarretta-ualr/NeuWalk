@@ -37,14 +37,38 @@ published results, and how to build a custom neuron from scratch.
 
 ## Installation
 
+NeuWalk requires Python 3.10 or later and depends on `numpy`, `pyomo`, and
+`matplotlib`. Fitting a tree's topology to experimental statistics
+(`TopologySynthesizer.synthesize`, which the built-in presets also call)
+requires a nonlinear solver available to Pyomo, such as
+[Ipopt](https://coin-or.github.io/Ipopt/).
+
+Clone the repository, then pick one of the two routes below from inside
+its folder.
+
+### Option 1: conda (installs Ipopt too)
+
 ```bash
+conda env create -f environment.yml
+conda activate neuwalk
+```
+
+This creates an environment named `neuwalk` with all dependencies, the
+Ipopt solver, and NeuWalk itself in editable mode.
+
+### Option 2: pip in a virtual environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e .
 ```
 
-NeuWalk depends on `numpy` and `pyomo`. Fitting a tree's topology to
-experimental statistics (`TopologySynthesizer.synthesize`)
-also requires a nonlinear solver available to Pyomo, such as
-[Ipopt](https://coin-or.github.io/Ipopt/).
+Ipopt is not installed by pip and must be installed separately so that
+the `ipopt` executable is on your `PATH`. On recent Debian and Ubuntu
+systems, running `pip install` outside a virtual environment fails with
+an `externally-managed-environment` error; the virtual environment above
+avoids it.
 
 ## Quick start: synthesizing a neuron from a preset
 

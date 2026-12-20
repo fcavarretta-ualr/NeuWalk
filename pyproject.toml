@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuwalk"
+dynamic = ["version"]
+description = "Data-driven synthesis of three-dimensional neuron morphologies using branching-and-annihilating, biased-and-correlated random walks"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "CC-BY-4.0"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Francesco Cavarretta", email = "fcavarretta@ualr.edu" },
+]
+keywords = [
+    "neuron morphology",
+    "morphology synthesis",
+    "random walks",
+    "computational neuroscience",
+    "Sholl analysis",
+    "dendrites",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "numpy",
+    "pyomo",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+# Extra packages used only by the analysis scripts at the repository root
+# (e.g. bootstrap_test.py), not by the library itself.
+scripts = ["scipy"]
+
+[project.urls]
+Homepage = "https://github.com/fcavarretta-ualr/NeuWalk"
+Repository = "https://github.com/fcavarretta-ualr/NeuWalk"
+Paper = "https://www.biorxiv.org/content/10.64898/2026.09.25.754566v1"
+
+[tool.setuptools.dynamic]
+version = { attr = "neuwalk.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["neuwalk*"]
+
+[tool.setuptools.package-data]
+# Fitted preset parameters loaded at run time by neuwalk.presets
+neuwalk = ["presets/**/*.json"]
