@@ -44,11 +44,12 @@ def parse_group(spec):
     return spec, [spec]
 
 
-def extract(directory, keep, universe, bin_size):
+def extract(directory, keep, universe, bin_size, soma_processing=False):
     """Statistics over morphologies reduced to the labels in `keep`."""
     delete = sorted(universe - set(keep))
     return extract_statistics(
-        load_morphologies(directory, delete_labels=delete, soma_processing=False),
+        load_morphologies(directory, delete_labels=delete,
+                          soma_processing=soma_processing),
         bin_size=bin_size)
 
 
@@ -82,6 +83,13 @@ def main():
         "--no-density", action="store_true",
         help="skip bifurcation_internal_density entirely (cell types without obliques)")
     parser.add_argument(
+        "--soma-processing", action="store_true",
+        help="attach every retained tree to a single soma point placed at the "
+             "centroid of their origins, so distances are measured from that "
+             "common point rather than from each tree's own origin. Only "
+             "matters when trees do not start at the same point (e.g. "
+             "olfactory bulb mitral and tufted cells)")
+    parser.add_argument(
         "-o", "--output", type=Path,
         default=Path("neuwalk/presets/neocortex/pyramidal.parameters.json"))
     args = parser.parse_args()
@@ -108,7 +116,8 @@ def main():
         print(f"Elaboration of {name}")
         try:
             print("\tExtracting statistics...", end="", flush=True)
-            params = extract(args.directory, keep, universe, args.bin_size)
+            params = extract(args.directory, keep, universe, args.bin_size,
+                             args.soma_processing)
             print("done")
         except ValueError as err:
             print(f"skipped ({err})")
@@ -126,7 +135,8 @@ def main():
             sys.exit(f"cannot store bifurcation_internal_density: "
                      f"group {density_into!r} was not extracted")
         print(f"Elaboration of bifurcation_internal_density -> {density_into}")
-        stats = extract(args.directory, density_from, universe, args.bin_size)
+        stats = extract(args.directory, density_from, universe, args.bin_size,
+                        args.soma_processing)
         all_params[density_into]["bifurcation_internal_density"] = \
             stats["bifurcation_internal_density"]
 
