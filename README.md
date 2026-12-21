@@ -43,32 +43,24 @@ NeuWalk requires Python 3.10 or later and depends on `numpy`, `pyomo`, and
 requires a nonlinear solver available to Pyomo, such as
 [Ipopt](https://coin-or.github.io/Ipopt/).
 
-Clone the repository, then pick one of the two routes below from inside
-its folder.
-
-### Option 1: conda (installs Ipopt too)
+Clone the repository, then install NeuWalk with pip from inside its
+folder:
 
 ```bash
-conda env create -f environment.yml
-conda activate neuwalk
-```
-
-This creates an environment named `neuwalk` with all dependencies, the
-Ipopt solver, and NeuWalk itself in editable mode.
-
-### Option 2: pip in a virtual environment
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
 pip install -e .
 ```
 
 Ipopt is not installed by pip and must be installed separately so that
-the `ipopt` executable is on your `PATH`. On recent Debian and Ubuntu
-systems, running `pip install` outside a virtual environment fails with
-an `externally-managed-environment` error; the virtual environment above
-avoids it.
+the `ipopt` executable is on your `PATH`.
+
+If `pip install` fails with an `externally-managed-environment` error, as
+it does on recent Debian and Ubuntu systems, create and activate a
+virtual environment first, then run the command above again:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
 ## Quick start: synthesizing a neuron from a preset
 
@@ -333,6 +325,228 @@ against the natural population — are extracted with `neuwalk.analysis`
 (see **Where to go next** below). The published comparison used
 two-tailed bootstrap tests with 10,000 resamples at α = 0.01, Bonferroni
 corrected across Sholl bins.
+
+### Pipeline scripts
+
+Four shell scripts at the repository root run the whole pipeline behind
+the presets, from the experimental reconstructions to the statistical
+comparison. Run them from the repository root, in this order:
+
+```bash
+bash extract.sh      # 1. natural morphologies  -> morphometric targets
+bash calibrate.sh    # 2. morphometric targets  -> calibrated targets
+bash synthesize.sh   # 3. calibrated presets    -> synthetic morphologies
+bash compare.sh      # 4. synthetic vs natural  -> bootstrap comparison
+```
+
+| Script | Reads | Writes |
+| --- | --- | --- |
+| `extract.sh` | `morphologies/natural/<region>/<type>/*.swc` | `neuwalk/presets/<region>/<type>.parameters.json` |
+| `calibrate.sh` | `<type>.parameters.json` | `<type>.parameters.corrected.json` |
+| `synthesize.sh` | the presets (which load the `.corrected.json` files) | `morphologies/synthetic/<region>/<type>/cell<i>.swc` |
+| `compare.sh` | `morphologies/synthetic/...` and `morphologies/natural/...` | a report printed to the terminal |
+
+These scripts, and the `morphologies/` folder they work on, are part of
+the repository and are not installed by `pip install neuwalk`; clone the
+repository to use them. `calibrate.sh` and `synthesize.sh` need the Ipopt
+solver, and `compare.sh` needs `scipy` (`pip install -e ".[scripts]"`).
+
+The parameter files shipped with NeuWalk are already extracted and
+calibrated, so steps 3 and 4 alone reproduce the synthetic populations
+and their comparison. Steps 1 and 2 overwrite those shipped files; run
+them to re-derive the presets, or as a template for a new dataset.
+
+The five cell types use these folders and file names throughout:
+
+| Cell type | Morphology folder (under `natural/` and `synthetic/`) | Parameter file (under `neuwalk/presets/`) |
+| --- | --- | --- |
+| Semilunar | `aPC/SL` | `anterior_piriform_cortex/semilunar` |
+| Piriform pyramidal | `aPC/PYR` | `anterior_piriform_cortex/pyramidal` |
+| Mitral | `OB/MITRAL` | `olfactory_bulb/mitral` |
+| Middle tufted | `OB/TUFTED` | `olfactory_bulb/middle_tufted` |
+| Neocortical pyramidal | `Neocortex/PYR` | `neocortex/pyramidal` |
+
+#### 1. `extract.sh` — measure the natural morphologies
+
+Calls `extract_morphometric_profiles.py` once per cell type on the folder
+of natural reconstructions. For each dendritic section type of that cell
+type, every reconstruction is loaded with all other section types
+deleted, so the statistics describe that section type in isolation; they
+are then computed across the whole population.
+
+The section types measured differ by cell type:
+
+| Cell type | Section types measured | Notes |
+| --- | --- | --- |
+| Semilunar | `apical_dendrite` | basal dendrites discarded |
+| Piriform pyramidal | `basal_dendrite`, `apical_dendrite` | obliques discarded |
+| Mitral, middle tufted | `basal_dendrite` (the lateral dendrites) | apical dendrite and tuft discarded; `--soma-processing` (see below) |
+| Neocortical pyramidal | `basal_dendrite`, `apical_dendrite` (the trunk), `apical_oblique` | plus the density of obliques along the trunk |
+
+Soma, axon, unlabeled sections and secondary apical branches are always
+discarded. `--soma-processing` attaches all the dendrites of a cell to a
+single soma point, placed at the centroid of their origins. It is used
+for mitral and tufted cells because their lateral dendrites do not start
+from one point, and the Sholl profile needs a single centre.
+
+**Output.** One JSON file per cell type,
+`neuwalk/presets/<region>/<type>.parameters.json` (five files). Its
+top-level keys are the section types measured, and each holds:
+
+| Field | Meaning |
+| --- | --- |
+| `bin_size` | Width of the Sholl bins, in the units of the SWC files (50 here). Bin `i` covers distances `[i × bin_size, (i + 1) × bin_size)` from the soma. |
+| `sholl_plot` | `mean` and `std`: for each bin, the mean and standard deviation across cells of the number of dendrites of this type crossing that bin. |
+| `bifurcation_count` | `mean` and `std` across cells of the number of bifurcations of this type per cell. |
+| `primary_count_range` | `min` and `max` across cells of the number of primary dendrites, taken as the Sholl count in the first bin. |
+| `no_bifurcation_bins` | For each bin, `true` if no reconstruction has a bifurcation in that bin. |
+| `no_annihilation_bins` | For each bin, `true` if no reconstruction has a dendrite ending in that bin. |
+| `bifurcation_internal_density` | Neocortical `apical_dendrite` only: for each bin, the mean number of obliques leaving the trunk per unit length. |
+
+On the terminal the script prints one `Elaboration of <section type>`
+line per section type and `Written <file>` when each file is saved.
+
+#### 2. `calibrate.sh` — correct the targets
+
+Synthesis rejects and regrows trees that fall outside the allowed range,
+so the average of the synthesized trees does not land exactly on the
+target given to the synthesizer. `calibrate.sh` compensates for this by
+calling `calibrate_parameters.py` on each `.parameters.json`. For every
+section type in the file:
+
+1. **Sholl profile, one bin at a time, from the soma outward.** A batch
+   of 200 topologies is synthesized up to that bin, and their average
+   Sholl count is compared with the experimental mean. If they differ by
+   more than the threshold (`--sholl-threshold 1`, one intersection), the
+   working mean given to the synthesizer for that bin is shifted by the
+   difference, and a fresh batch is synthesized and tested again, up to
+   20 times.
+2. **Bifurcation count, once every bin is calibrated.** Full trees are
+   synthesized and the working mean of the bifurcation count is shifted
+   the same way (`--bifurcation-threshold 1`).
+
+The five calibrations run in parallel, and the script returns when all
+have finished.
+
+**Output.** One JSON file per cell type, written next to its input as
+`<type>.parameters.corrected.json`. It has exactly the same structure as
+the `.parameters.json` file, and only two things differ: the
+`sholl_plot` `mean` values and the `bifurcation_count` `mean`, which now
+hold the calibrated working values instead of the experimental ones.
+Every `std`, the primary dendrite range and the remaining fields are
+copied unchanged. **These `.corrected.json` files are the ones the
+presets load**; the uncorrected `.parameters.json` files keep the
+experimental values and are only the input to this step.
+
+The terminal shows the progress of each fit, with the output of the five
+calibrations interleaved:
+
+```
+=== basal_dendrite: Sholl plot, bin by bin ===
+    bin 3, iteration 1: working_mean=... simulated=... target=... diff=...
+    bin 3: converged after 2 iteration(s).
+=== basal_dendrite: bifurcation count ===
+    iteration 1: working_mean=... simulated=... target=... diff=...
+    converged after 1 iteration(s).
+wrote corrected parameters to <file>
+```
+
+Here `target` is the experimental mean, `simulated` the average over the
+synthesized batch, `working_mean` the value currently given to the
+synthesizer, and `diff` is `simulated - target`. A line saying
+`did NOT converge within 20 iterations; keeping the last value` marks a
+bin, or a bifurcation count, that is still further than the threshold
+from its target.
+
+#### 3. `synthesize.sh` — synthesize the populations
+
+Calls `synthesize_presets.py` once per cell type. That script takes the
+cell type (`mitral`, `tufted`, `apc-pyramidal`, `apc-semilunar` or
+`neocortex-pyramidal`), the number of cells (`-n`) and the output
+directory (`-o`, used exactly as given):
+
+```bash
+python3 synthesize_presets.py mitral -n 200 -o morphologies/synthetic/OB/MITRAL
+```
+
+**Output.** 200 SWC files per cell type, 1,000 in total, named
+`cell0.swc` to `cell199.swc`, in `morphologies/synthetic` under the same
+`<region>/<type>` folders as `morphologies/natural`:
+
+```
+morphologies/synthetic/
+├── aPC/SL/           semilunar
+├── aPC/PYR/          piriform pyramidal
+├── OB/MITRAL/        mitral
+├── OB/TUFTED/        middle tufted
+└── Neocortex/PYR/    neocortical pyramidal
+```
+
+Each file is one complete synthetic neuron in standard SWC format, with
+its sections labeled by type, so it can be opened by any SWC viewer or
+passed to `morphplot.py`. `cell<i>.swc` is synthesized with seed `i`, so
+the same file is reproduced on any machine.
+
+The number of cells is set by `N` at the top of the script. A cell whose
+file already exists is skipped, so an interrupted run can simply be
+started again, and raising `N` only adds the missing cells. To
+regenerate a population, for instance after a new calibration, delete
+its folder first.
+
+#### 4. `compare.sh` — test synthetic against natural
+
+Calls `compare_datasets.py` on each pair of folders, with the synthetic
+population as dataset A and the natural one as dataset B. Section types
+are analyzed one at a time, as in the extraction. Nothing is written to
+disk: the report is printed to the terminal, so redirect it to keep it
+(`bash compare.sh > comparison.txt`).
+
+**Output.** One report per comparison, six in all: one for each cell
+type, and a second one for neocortical pyramidal cells. Each report has
+two parts.
+
+*Bifurcation count and total length.* For each section type, four lines:
+the mean and the variance of the number of bifurcations per cell, and the
+mean and the variance of the total dendritic length per cell.
+
+*Sholl-plot crossings by bin.* For each section type and each bin
+(`bin 2 [100, 150)` is the bin from 100 to 150), two lines: the mean and
+the variance across cells of the number of crossings in that bin. A bin
+that fewer than three cells reach, in either population, is reported as
+`skipped`.
+
+Every line has the same columns:
+
+```
+  basal_dendrite: bifurcation count mean   A=...  B=...  diff=...  95% CI=[..., ...]  p=... *
+```
+
+| Column | Meaning |
+| --- | --- |
+| `A`, `B` | The value in the synthetic (A) and natural (B) population: the two means on a mean line, the two variances on a variance line. |
+| `diff` | On a mean line, `A - B`. On a variance line, the natural logarithm of the ratio of the two variances, so 0 means equal variances. |
+| `95% CI` | The central 95% range of the bootstrap distribution of `diff`. |
+| `p` | Two-sided bootstrap p-value, from 10,000 resamples, for the difference being zero. |
+| marker | `*`, `s` or blank; see below. |
+
+A `*` marks a significant difference: p < 0.01 for bifurcation count and
+total length, and p < 0.01 divided by the number of bins (Bonferroni
+correction) for the Sholl bins. `compare.sh` also sets minimum effect
+sizes: a mean must differ by at least 10% of the larger value
+(`--min-relative-mean-diff 0.1`), and one variance must be at least 1.5
+times the other (`--min-variance-ratio 1.5`). A difference that is
+significant but smaller than that is marked `s` instead of `*`:
+statistically detectable, but too small to count as a meaningful
+difference. A line with no marker shows no significant difference, which
+is the outcome expected when the synthetic population matches the
+natural one. If one population has zero variance for a quantity, the
+line reports the two values with the interval and p-value as
+`undefined`.
+
+Neocortical pyramidal cells are compared twice: first with
+`--merge-oblique-into-apical`, where the obliques are counted as part of
+the apical dendrite, and then with trunk and obliques as separate section
+types.
 
 ## Reading and writing SWC files
 
