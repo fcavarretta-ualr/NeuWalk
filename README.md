@@ -685,6 +685,9 @@ button reads directly.
 > of Neuron Morphologies Using Random Walks.* bioRxiv.
 > [10.64898/2026.09.25.754566](https://doi.org/10.64898/2026.09.25.754566)
 
+> Cavarretta, F. (2026). *NeuWalk* (software). Zenodo.
+> [10.5281/zenodo.22929013](https://doi.org/10.5281/zenodo.22929013)
+
 ## License
 
 NeuWalk is distributed under the

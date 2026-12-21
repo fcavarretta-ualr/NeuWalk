@@ -44,6 +44,7 @@ Homepage = "https://github.com/fcavarretta-ualr/NeuWalk"
 Repository = "https://github.com/fcavarretta-ualr/NeuWalk"
 Paper = "https://www.biorxiv.org/content/10.64898/2026.09.25.754566v1"
 Issues = "https://github.com/fcavarretta-ualr/NeuWalk/issues"
+Archive = "https://doi.org/10.5281/zenodo.22929013"
 
 [tool.setuptools.dynamic]
 version = { attr = "neuwalk.__version__" }
