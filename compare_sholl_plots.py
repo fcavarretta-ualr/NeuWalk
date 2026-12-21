@@ -11,7 +11,7 @@ matched by filename) whenever a directory has any oblique data at
 all -- checked independently for experimental and synthetic, so one
 can include obliques while the other doesn't, if that's genuinely how
 the two datasets differ. The legend reflects this per side, e.g.
-"experimental apical (+oblique)" and/or "synthetic apical (+oblique)".
+"experimental apical " and/or "synthetic apical (+oblique)".
 
 Sholl counts use Section's own sholl_plot(bin_size) method directly
 (summed across roots, since a dendrite type can have several separate
@@ -261,11 +261,11 @@ def plot_mirrored_panel(ax, apical_experimental, apical_synthetic, basal_experim
     handles = []
 
     if apical_experimental or basal_experimental:
-        label = "Natural (+oblique)" if experimental_apical_has_oblique else "Natural"
+        label = "Natural" #if experimental_apical_has_oblique else "Natural"
         handles.append(Line2D([0], [0], color="gray", marker=marker_type, markersize=marker_size, linewidth=linewidth, label=label))
 
     if apical_synthetic or basal_synthetic:
-        label = "Synthetic (+oblique)" if synthetic_apical_has_oblique else "Synthetic"
+        label = "Synthetic" #if synthetic_apical_has_oblique else "Synthetic"
         handles.append(Line2D([0], [0], color="black", marker=marker_type, markersize=marker_size, linewidth=linewidth, label=label))
 
     legend = ax.legend(handles=handles, loc="upper right", fontsize=font_size)
