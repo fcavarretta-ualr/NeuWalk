@@ -1,0 +1,3 @@
+# Leftover working copies of modules; kept out of the distributions uploaded to PyPI.
+global-exclude *.bak.py
+global-exclude *(Copy).py

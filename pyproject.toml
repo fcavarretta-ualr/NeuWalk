@@ -23,6 +23,8 @@ keywords = [
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
@@ -41,6 +43,7 @@ scripts = ["scipy"]
 Homepage = "https://github.com/fcavarretta-ualr/NeuWalk"
 Repository = "https://github.com/fcavarretta-ualr/NeuWalk"
 Paper = "https://www.biorxiv.org/content/10.64898/2026.09.25.754566v1"
+Issues = "https://github.com/fcavarretta-ualr/NeuWalk/issues"
 
 [tool.setuptools.dynamic]
 version = { attr = "neuwalk.__version__" }
@@ -51,3 +54,11 @@ include = ["neuwalk*"]
 [tool.setuptools.package-data]
 # Fitted preset parameters loaded at run time by neuwalk.presets
 neuwalk = ["presets/**/*.json"]
+
+[tool.setuptools.exclude-package-data]
+# Leftover parameter files that the presets never load; kept out of the
+# distributions uploaded to PyPI.  Leftover .py copies are excluded in MANIFEST.in.
+neuwalk = [
+    "presets/**/parameters.json",
+    "presets/**/*.corrected.corrected.json",
+]
